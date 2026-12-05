@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { NavBar } from "@/components/NavBar";
+import { StarBurst } from "@/components/StarBurst";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <Footer />
+          <StarBurst />
         </Providers>
       </body>
     </html>
