@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterProducts, normalizeQuery } from "./search";
+import { filterProducts, normalizeQuery, searchHref } from "./search";
 
 const products = [
   { name: "Black Burger", description: "Angus beef and cheddar" },
@@ -31,5 +31,17 @@ describe("normalizeQuery", () => {
     expect(normalizeQuery(undefined)).toBe("");
     expect(normalizeQuery(["fries", "burger"])).toBe("fries");
     expect(normalizeQuery("  fries ")).toBe("fries");
+    expect(normalizeQuery(null)).toBe("");
+  });
+});
+
+describe("searchHref", () => {
+  it("returns the plain menu for a blank query", () => {
+    expect(searchHref("")).toBe("/");
+    expect(searchHref("   ")).toBe("/");
+  });
+
+  it("trims and encodes the query", () => {
+    expect(searchHref(" bacon & egg ")).toBe("/?q=bacon+%26+egg");
   });
 });

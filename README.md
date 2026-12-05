@@ -25,7 +25,7 @@ npm run dev          # http://localhost:3000
 
 | Route | Rendering |
 | --- | --- |
-| `/` | Static shell; the product grid streams because it depends on `?q=` |
+| `/` | Static shell; the product grid renders per request because it reads `?q=`, then filters in the browser as you type |
 | `/products/[slug]` | All six pages prerendered at build via `generateStaticParams` |
 | `/cart` | Static shell; cart contents stream because they read the cart cookie |
 
@@ -37,9 +37,15 @@ Every page shares a static nav. Its cart badge is the only per-request piece, re
 
 `getProducts()` in [`src/lib/products.ts`](src/lib/products.ts) is the only place that calls the API. It uses `"use cache"` with `cacheLife("max")`, since the brief says the menu is static. Every page, the cart, and the server actions read from that cache. Malformed products are filtered out. A failed request throws, so `error.tsx` shows a retry instead of an empty menu. The cart badge renders in the root layout, which `error.tsx` cannot catch, so it hides itself when the menu is unavailable. `global-error.tsx` is the last-resort fallback.
 
-### Search is a URL, not client state
+### Search: the URL is the state, and the browser filters as you type
 
-The search field is a `next/form` GET form pointing at `/`. Submitting it navigates to `/?q=term`, and the home page filters on the server from `searchParams`. One mechanism covers both cases in the brief: on the home page it filters in place, and from any other page it lands on the filtered menu. Results are shareable and work without JavaScript. Matching is a case-insensitive substring match on name and description. Fuzzy search isn't worth a dependency for six items.
+The search query always lives in the URL as `?q=`, so results are shareable and survive a refresh.
+
+- **On the home page:** the menu filters on every keystroke in the browser. The server sends the whole cached menu (six items, a few KB), and `window.history.replaceState` updates the URL without a request. A server round trip per keystroke would add debouncing, out-of-order responses, and a loading state, all to filter six items that are already on the page. Clearing the field restores the full menu immediately.
+- **On any other page:** the field is a `next/form` GET form to `/`, so Enter lands on `/?q=term`. The brief allows this.
+- **First paint:** opening or sharing `/?q=fries` is filtered in the server-rendered HTML, because the client list reads `?q=` during server rendering too.
+
+One `filterProducts` function does the matching in both environments: a case-insensitive substring match on name and description. Fuzzy search isn't worth a dependency for six items.
 
 ### The cart lives in a cookie, mutated by server actions
 
@@ -65,7 +71,7 @@ Prices from the API are already in cents. Totals stay in integer cents, tax (8.5
 ## Testing
 
 - **Unit (Vitest):** pure functions only, in `src/lib/*.test.ts`. Covers cart operations, parsing of tampered cookies, tax rounding, formatting, and search matching.
-- **End-to-end (Playwright):** in `e2e/`. Covers filtering on the home page, searching from another page, the "Added {item} to cart" toast and badge, cart persistence across a hard reload, and removal with the trash button.
+- **End-to-end (Playwright):** in `e2e/`. Covers filtering as you type, clearing the field, server-rendered results for a shared search link, searching from another page, the "Added {item} to cart" toast and badge, cart persistence across a hard reload, and removal with the trash button.
 - **CI:** GitHub Actions runs lint, typecheck, unit tests, and the Playwright suite on every push and pull request.
 
 ## Extras

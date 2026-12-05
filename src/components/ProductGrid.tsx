@@ -1,41 +1,14 @@
-import Link from "next/link";
 import { getProducts } from "@/lib/products";
-import { filterProducts, normalizeQuery } from "@/lib/search";
-import { ProductCard } from "./ProductCard";
+import { FilteredProductList, gridClass } from "./FilteredProductList";
 
-const gridClass = "grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
-
-export async function ProductGrid({
-  searchParams,
-}: {
-  searchParams: PageProps<"/">["searchParams"];
-}) {
-  const q = normalizeQuery((await searchParams).q);
-  const products = filterProducts(await getProducts(), q);
-
-  return (
-    <>
-      {q && (
-        <p className="mb-6 text-center text-sm" aria-live="polite">
-          {products.length} result{products.length === 1 ? "" : "s"} for “{q}”.{" "}
-          <Link href="/" className="underline">
-            Clear search
-          </Link>
-        </p>
-      )}
-      {products.length > 0 ? (
-        <ul className={gridClass}>
-          {products.map((product, index) => (
-            <li key={product.id}>
-              <ProductCard product={product} eager={index < 3} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="py-12 text-center italic">Nothing on the menu matches that.</p>
-      )}
-    </>
-  );
+/**
+ * Sends the whole (cached) menu to the client list, which filters it by `?q=`.
+ * The server render is already filtered, so shared links paint correctly;
+ * typing on the home page then filters in the browser with no round trip.
+ */
+export async function ProductGrid() {
+  const products = await getProducts();
+  return <FilteredProductList products={products} />;
 }
 
 export function ProductGridSkeleton() {
