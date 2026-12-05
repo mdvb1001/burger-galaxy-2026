@@ -41,7 +41,7 @@ async function ProductDetails({ params }: { params: Props["params"] }) {
 
   return (
     <>
-      <div className="relative mb-6 h-72 overflow-hidden rounded-xl sm:h-96">
+      <div className="relative mb-6 h-72 overflow-hidden rounded-xl bg-muted sm:h-96">
         <Image
           src={product.image}
           alt={product.name}
@@ -64,13 +64,16 @@ async function ProductDetails({ params }: { params: Props["params"] }) {
   );
 }
 
+/** Mirrors ProductDetails row for row so the swap does not move the page. */
 function ProductDetailsSkeleton() {
   return (
     <div className="animate-pulse" aria-hidden="true">
       <div className="mb-6 h-72 rounded-xl bg-muted sm:h-96" />
-      <div className="mx-auto mb-4 h-9 w-2/3 rounded bg-muted" />
-      <div className="mb-2 h-5 w-24 rounded bg-muted" />
-      <div className="h-16 rounded bg-muted" />
+      <div className="mx-auto mb-4 h-9 w-2/3 rounded bg-muted sm:h-10" />
+      <div className="mb-2 h-7 w-20 rounded bg-muted" />
+      <div className="mb-2 h-18 rounded bg-muted sm:h-12" />
+      <div className="mb-6 h-5 w-28 rounded bg-muted" />
+      <div className="mx-auto h-12 w-36 rounded-full bg-muted" />
     </div>
   );
 }

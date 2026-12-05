@@ -50,6 +50,10 @@ The cart is a cookie holding `{ productId: quantity }`. Server actions in [`src/
 - **Untrusted input:** the cookie holds ids and quantities only, never prices. Each read is parsed defensively: malformed JSON, non-integer, and negative quantities are dropped, quantities are clamped to 99, and unknown ids are removed when the cart is joined with the menu. Server actions check every id against the menu. The cookie is `httpOnly` and `sameSite=lax`.
 - **Trade-offs:** every cart change is a server round trip, and cookies are capped at about 4 KB. At real scale the cookie would hold a cart id, with the cart in a database.
 
+### Images are resized by Unsplash, not by Next
+
+Menu photos are 3–4 MB Unsplash originals. Next's built-in optimizer would download and re-encode each one on a cold cache, which took up to 4 seconds per product page. Unsplash is already an image CDN, so a custom `next/image` loader ([`src/lib/image-loader.ts`](src/lib/image-loader.ts)) requests the rendered width directly, as AVIF or WebP, at about 40–60 KB. `next/image` still generates `srcset` and `sizes`. Every image box has a fixed size and a background color, and the product page's loading placeholder mirrors the final layout, so nothing moves when content arrives.
+
 ### Money is integer cents
 
 Prices from the API are already in cents. Totals stay in integer cents, tax (8.5%) is rounded once on the subtotal, and formatting uses `Intl.NumberFormat`.

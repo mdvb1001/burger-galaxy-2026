@@ -55,7 +55,7 @@ async function CartContents() {
               href={`/products/${product.slug}`}
               className="flex items-center gap-3"
             >
-              <span className="relative size-12 shrink-0 overflow-hidden rounded-full">
+              <span className="relative size-12 shrink-0 overflow-hidden rounded-full bg-muted">
                 <Image
                   src={product.image}
                   alt=""
