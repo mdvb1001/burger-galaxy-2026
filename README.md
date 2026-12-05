@@ -35,7 +35,7 @@ Every page shares a static nav. Its cart badge is the only per-request piece, re
 
 ### The menu is fetched once and cached
 
-`getProducts()` in [`src/lib/products.ts`](src/lib/products.ts) is the only place that calls the API. It uses `"use cache"` with `cacheLife("max")`, since the brief says the menu is static. Every page, the cart, and the server actions read from that cache. Malformed products are filtered out. A failed request throws, so `error.tsx` shows a retry instead of an empty menu.
+`getProducts()` in [`src/lib/products.ts`](src/lib/products.ts) is the only place that calls the API. It uses `"use cache"` with `cacheLife("max")`, since the brief says the menu is static. Every page, the cart, and the server actions read from that cache. Malformed products are filtered out. A failed request throws, so `error.tsx` shows a retry instead of an empty menu. The cart badge renders in the root layout, which `error.tsx` cannot catch, so it hides itself when the menu is unavailable. `global-error.tsx` is the last-resort fallback.
 
 ### Search is a URL, not client state
 
