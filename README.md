@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Burger Galaxy
 
-## Getting Started
+A burger ordering app built for the McDonald’s Next.js take-home: browse the menu, search it, view a product, and manage a cart that persists across hard reloads.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Vitest, Playwright.
+
+## Running it
+
+Requires Node.js 20.9 or later.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script | What it does |
+| --- | --- |
+| `npm run build && npm start` | Production build and server |
+| `npm run lint` | ESLint (flat config) |
+| `npm run typecheck` | Generates route types, then runs `tsc` |
+| `npm test` | Vitest unit tests |
+| `npm run test:e2e` | Playwright against the production build (run `npm run build` first) |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Routes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | Rendering |
+| --- | --- |
+| `/` | Static shell; the product grid streams because it depends on `?q=` |
+| `/products/[slug]` | All six pages prerendered at build via `generateStaticParams` |
+| `/cart` | Static shell; cart contents stream because they read the cart cookie |
 
-## Learn More
+Every page shares a static nav. Its cart badge is the only per-request piece, rendered inside `<Suspense>`.
 
-To learn more about Next.js, take a look at the following resources:
+## Design decisions
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### The menu is fetched once and cached
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`getProducts()` in [`src/lib/products.ts`](src/lib/products.ts) is the only place that calls the API. It uses `"use cache"` with `cacheLife("max")`, since the brief says the menu is static. Every page, the cart, and the server actions read from that cache. Malformed products are filtered out. A failed request throws, so `error.tsx` shows a retry instead of an empty menu.
 
-## Deploy on Vercel
+### Search is a URL, not client state
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The search field is a `next/form` GET form pointing at `/`. Submitting it navigates to `/?q=term`, and the home page filters on the server from `searchParams`. One mechanism covers both cases in the brief: on the home page it filters in place, and from any other page it lands on the filtered menu. Results are shareable and work without JavaScript. Matching is a case-insensitive substring match on name and description. Fuzzy search isn't worth a dependency for six items.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### The cart lives in a cookie, mutated by server actions
+
+The cart is a cookie holding `{ productId: quantity }`. Server actions in [`src/app/cart/actions.ts`](src/app/cart/actions.ts) update it.
+
+- **Why not localStorage or Zustand:** the server can't read localStorage, so the badge and the cart could only render after hydration, and both would flash empty on every hard load. The server reads the cookie, so the first response is already correct.
+- **No client state library:** setting a cookie in a server action re-renders the current route, so the badge and cart totals update in the same round trip. The cart page buttons are plain forms and work without JavaScript.
+- **Untrusted input:** the cookie holds ids and quantities only, never prices. Each read is parsed defensively: malformed JSON, non-integer, and negative quantities are dropped, quantities are clamped to 99, and unknown ids are removed when the cart is joined with the menu. Server actions check every id against the menu. The cookie is `httpOnly` and `sameSite=lax`.
+- **Trade-offs:** every cart change is a server round trip, and cookies are capped at about 4 KB. At real scale the cookie would hold a cart id, with the cart in a database.
+
+### Money is integer cents
+
+Prices from the API are already in cents. Totals stay in integer cents, tax (8.5%) is rounded once on the subtotal, and formatting uses `Intl.NumberFormat`.
+
+### Known trade-off: unknown product URLs return HTTP 200
+
+`/products/does-not-exist` renders the not-found page with a `noindex` tag, but the status is 200. The product details stream inside `<Suspense>` (so the route can share a prefetched shell), and Next.js commits the status code before `notFound()` runs. A real 404 would require blocking the route on `params` or a proxy lookup. Neither seemed worth it here.
+
+## Testing
+
+- **Unit (Vitest):** pure functions only, in `src/lib/*.test.ts`. Covers cart operations, parsing of tampered cookies, tax rounding, formatting, and search matching.
+- **End-to-end (Playwright):** in `e2e/`. Covers filtering on the home page, searching from another page, the "Added {item} to cart" toast and badge, cart persistence across a hard reload, and removal with the trash button.
+- **CI:** GitHub Actions runs lint, typecheck, unit tests, and the Playwright suite on every push and pull request.
+
+## Extras
+
+- Dark and light mode (`next-themes`), toggled without a flash because both icons render on the server and CSS picks one.
+- Animated logo sparkle in pure CSS. It honors `prefers-reduced-motion`.
+- Per-product `<title>`, description, and Open Graph image.
