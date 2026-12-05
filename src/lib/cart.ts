@@ -51,14 +51,14 @@ export function removeItem(cart: Cart, id: string): Cart {
   return next;
 }
 
-export function countItems(cart: Cart): number {
-  return Object.values(cart).reduce((sum, qty) => sum + qty, 0);
-}
-
 export interface CartLine<P> {
   product: P;
   quantity: number;
   lineTotal: number;
+}
+
+export function countItems(lines: CartLine<unknown>[]): number {
+  return lines.reduce((sum, line) => sum + line.quantity, 0);
 }
 
 /** Joins the cart with the menu, dropping ids that are not on the menu. */
