@@ -1,0 +1,35 @@
+import Image from "next/image";
+import Link from "next/link";
+import { formatPrice } from "@/lib/money";
+import type { Product } from "@/lib/products";
+
+export function ProductCard({
+  product,
+  eager = false,
+}: {
+  product: Product;
+  eager?: boolean;
+}) {
+  return (
+    <Link
+      href={`/products/${product.slug}`}
+      className="flex h-full flex-col rounded-2xl bg-surface p-3 shadow-xl shadow-blue-500/30 transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-teal-400"
+    >
+      <div className="relative h-60 overflow-hidden rounded-xl">
+        <Image
+          src={product.image}
+          alt={product.name}
+          fill
+          loading={eager ? "eager" : "lazy"}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover"
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-1 px-2 pt-3 pb-1">
+        <h2 className="text-lg font-bold">{product.name}</h2>
+        <p className="text-xs font-bold uppercase">{formatPrice(product.price)}</p>
+        <p className="text-sm opacity-80">{product.description}</p>
+      </div>
+    </Link>
+  );
+}
