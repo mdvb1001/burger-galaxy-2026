@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [trunk, next16]
+    branches: [main]
   pull_request:
 
 concurrency:
